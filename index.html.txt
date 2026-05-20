@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Eclesiástica Interactiva</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Encabezado Principal -->
+    <header class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">⛪</span>
+                        <div>
+                            <h1 id="churchNameText" class="text-2xl font-bold tracking-tight">Iglesia de la Comunidad</h1>
+                            <p class="text-xs text-indigo-200 uppercase tracking-widest font-semibold">Agenda de Actividades & Eventos</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Versículo Diario Dinámico -->
+                <div class="bg-indigo-950/50 rounded-xl p-3 border border-indigo-700/30 max-w-md w-full md:w-auto">
+                    <p id="churchVerseText" class="text-xs italic text-indigo-100 font-medium">"Hágase todo decentemente y con orden."</p>
+                    <span id="churchVerseRef" class="text-[10px] text-amber-400 block mt-1 font-semibold">— 1 Corintios 14:40</span>
+                </div>
+            </div>
+            
+            <!-- Barra de Navegación de Vistas -->
+            <div class="flex flex-wrap gap-2 mt-6 border-t border-indigo-800/60 pt-4">
+                <button onclick="switchView('semanal')" id="btn-semanal" class="nav-btn bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 shadow-sm flex items-center gap-2">
+                    📅 Vista Semanal
+                </button>
+                <button onclick="switchView('mensual')" id="btn-mensual" class="nav-btn bg-indigo-800/50 text-white hover:bg-indigo-800 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-2">
+                    🗓️ Calendario Mensual
+                </button>
+                <button onclick="switchView('boletin')" id="btn-boletin" class="nav-btn bg-indigo-800/50 text-white hover:bg-indigo-800 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-2">
+                    📲 Generador WhatsApp
+                </button>
+                <button onclick="switchView('admin')" id="btn-admin" class="nav-btn bg-indigo-800/50 text-white hover:bg-indigo-800 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-2 ml-auto">
+                    ⚙️ Modo Coordinador
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        
+        <!-- Alerta / Notificaciones Flotantes -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700">
+        <span id="toastIcon">✨</span>
+        <span id="toastMessage" class="text-sm font-medium">Acción realizada con éxito</span>
+    </div>
+
+    <!-- MODAL ACCESO PIN -->
+    <div id="pinModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md flex items-center justify-center z-50 p-4 hidden transition-opacity duration-300">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center transform scale-95 transition-transform duration-300" id="pinModalContent">
+            <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl shadow-sm">
+                🔒
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-1">Acceso Coordinador</h3>
+            <p class="text-xs text-slate-500 mb-4">Ingresa el PIN de seguridad de 4 dígitos para acceder al panel administrativo.</p>
+            
+            <div class="space-y-4">
+                <input type="password" id="pinInput" maxlength="4" placeholder="••••" class="w-32 text-center text-2xl font-bold tracking-widest p-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" onkeyup="if(event.key === 'Enter') submitPin()">
+                <div class="flex gap-2">
+                    <button onclick="closePinModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 rounded-xl text-xs transition">
+                        Cancelar
+                    </button>
+                    <button onclick="submitPin()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-xl text-xs transition shadow-sm">
+                        Entrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Filtros -->
+        <div id="filterSection" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase text-slate-400 tracking-wider">Filtrar Ministerio:</span>
+                    <div id="ministryFilters" class="flex flex-wrap gap-1.5">
+                        <!-- Generado Dinámicamente -->
+                    </div>
+                </div>
+                <!-- Buscador de Eventos -->
+                <div class="relative min-w-[240px]">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 text-sm">🔍</span>
+                    <input type="text" id="searchInput" oninput="filterAndRender()" placeholder="Buscar evento..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA: SEMANAL -->
+        <section id="view-semanal" class="space-y-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        📅 Planificación de la Semana
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Todas las actividades programadas día por día</p>
+                </div>
+                <!-- Control de semana simulada o actual -->
+                <div class="flex items-center gap-2 bg-white rounded-xl p-1 shadow-sm border border-slate-100">
+                    <button onclick="shiftWeek(-1)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-600">◀</button>
+                    <span id="weekRangeLabel" class="text-xs font-semibold px-2 text-slate-700">Cargando...</span>
+                    <button onclick="shiftWeek(1)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-600">▶</button>
+                </div>
+            </div>
+
+            <!-- Grid de Días de la Semana -->
+            <div class="grid grid-cols-1 md:grid-cols-7 gap-4" id="weeklyTimelineGrid">
+                <!-- Dinámico: Tarjetas de Lunes a Domingo -->
+            </div>
+        </section>
+
+        <!-- VISTA: MENSUAL -->
+        <section id="view-mensual" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        🗓️ Calendario Mensual
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Haz clic en los días destacados para ver los eventos del día</p>
+                </div>
+                <!-- Selector de Mes -->
+                <div class="flex items-center gap-2 bg-white rounded-xl p-1.5 shadow-sm border border-slate-100 self-start">
+                    <button onclick="shiftMonth(-1)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-600">◀</button>
+                    <span id="monthYearLabel" class="text-sm font-semibold px-4 text-slate-800">Mayo 2026</span>
+                    <button onclick="shiftMonth(1)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-600">▶</button>
+                </div>
+            </div>
+
+            <!-- Grid del Calendario -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                <!-- Encabezados de días de la semana -->
+                <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs text-slate-400 uppercase tracking-wider mb-2">
+                    <div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+                </div>
+                <!-- Días del Mes -->
+                <div class="grid grid-cols-7 gap-2 min-h-[350px]" id="calendarDaysGrid">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+
+            <!-- Panel de detalles del día seleccionado en el calendario -->
+            <div id="selectedDayEventsPanel" class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-5 hidden transition-all duration-300">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-indigo-900" id="selectedDayLabel">Eventos para el día</h3>
+                    <button onclick="closeSelectedDayPanel()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-100/60 px-2.5 py-1 rounded-lg">Cerrar Detalle ×</button>
+                </div>
+                <div id="selectedDayEventsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Eventos de ese día específico -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: GENERADOR WHATSAPP / BOLETÍN -->
+        <section id="view-boletin" class="hidden space-y-6">
+            <div class="max-w-3xl mx-auto">
+                <div class="text-center mb-6">
+                    <span class="text-3xl">📲</span>
+                    <h2 class="text-2xl font-bold text-slate-800 mt-2">Generador de Boletines & Avisos</h2>
+                    <p class="text-sm text-slate-500 mt-1">Prepara un resumen visualmente atractivo con emojis para compartir al instante en grupos de WhatsApp o Redes Sociales.</p>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Rango de Días para incluir</label>
+                            <select id="bulletinRange" onchange="generateBulletinText()" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="week">Esta Semana Completa</option>
+                                <option value="weekend">Solo Fin de Semana (Vie - Dom)</option>
+                                <option value="today">Solo Hoy</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Encabezado de la Iglesia</label>
+                            <input type="text" id="bulletinHeaderTitle" oninput="generateBulletinText()" value="🕊️ ¡Bendecida Semana Iglesia! 🕊️" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Mensaje listo para WhatsApp</label>
+                            <span class="text-[10px] text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-md">Formato optimizado</span>
+                        </div>
+                        <!-- Textarea del Boletín generado -->
+                        <textarea id="bulletinTextArea" readonly rows="12" class="w-full p-4 font-mono text-sm bg-slate-900 text-emerald-400 rounded-xl border border-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-inner resize-y"></textarea>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button onclick="copyBulletinToClipboard()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-md">
+                            📋 Copiar al Portapapeles
+                        </button>
+                        <button onclick="shareBulletinWhatsApp()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-md">
+                            💬 Enviar Directo a WhatsApp
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: MODO COORDINADOR / ADMIN -->
+        <section id="view-admin" class="hidden space-y-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        ⚙️ Panel del Coordinador
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Gestiona actividades, personaliza nombres, colores y configura ministerios de tu iglesia</p>
+                </div>
+                <button onclick="resetDefaultEvents()" class="text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-100 px-3 py-1.5 rounded-xl transition">
+                    🔄 Restaurar Demos
+                </button>
+            </div>
+
+            <!-- Grid de Configuración y Gestión -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Columna Izquierda: Formularios de Gestión de Actividades y Configuración Global -->
+                <div class="space-y-6 lg:col-span-1">
+                    
+                    <!-- Formulario Agregar / Editar Evento -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                        <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2 text-base" id="formTitle">
+                            📝 Registrar Nueva Actividad
+                        </h3>
+                        
+                        <form id="eventForm" onsubmit="saveEvent(event)" class="space-y-4">
+                            <input type="hidden" id="event-id">
+                            
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nombre de la Actividad</label>
+                                <input type="text" id="event-title" required placeholder="Ej: Culto de Jóvenes" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Fecha</label>
+                                    <input type="date" id="event-date" required class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Hora</label>
+                                    <input type="time" id="event-time" required class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Ministerio</label>
+                                    <select id="event-ministry" required class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                        <!-- Dinámico -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Frecuencia</label>
+                                    <select id="event-recurring" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                        <option value="once">Solo una vez</option>
+                                        <option value="weekly">Semanal (Recurrente)</option>
+                                        <option value="biweekly">Quincenal (Cada 2 semanas)</option>
+                                        <option value="monthly">Mensual (Cada mes)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Imagen de la Actividad</label>
+                                <div class="space-y-2">
+                                    <!-- Selector de Archivo Local -->
+                                    <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                                        <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-3.5 rounded-lg transition-all duration-200 flex items-center gap-1.5 shadow-sm">
+                                            <span>📁 Cargar Foto</span>
+                                            <input type="file" id="event-image-file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                                        </label>
+                                        <span id="file-name" class="text-xs text-slate-500 truncate max-w-[150px]">Ningún archivo seleccionado</span>
+                                    </div>
+                                    
+                                    <!-- Input oculto para compatibilidad de base64 y urls preestablecidas -->
+                                    <input type="hidden" id="event-image">
+                                    
+                                    <!-- Miniatura en tiempo real en el Formulario -->
+                                    <div id="image-preview-container" class="relative hidden w-full h-32 rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-50">
+                                        <img id="image-preview-el" class="w-full h-full object-cover" src="">
+                                        <button type="button" onclick="removeUploadedImage()" class="absolute top-2 right-2 bg-slate-900/70 hover:bg-rose-600 text-white w-6 h-6 rounded-full flex items-center justify-center transition text-xs font-bold">×</button>
+                                    </div>
+
+                                    <!-- Presets Rápidos -->
+                                    <div class="flex flex-wrap items-center gap-1">
+                                        <span class="text-[10px] text-slate-400 font-bold mr-1">Preestablecidos:</span>
+                                        <button type="button" onclick="setPresetImage('general')" class="px-2 py-1 text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition font-medium">⛪ Templo</button>
+                                        <button type="button" onclick="setPresetImage('youth')" class="px-2 py-1 text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition font-medium">🙌 Jóvenes</button>
+                                        <button type="button" onclick="setPresetImage('kids')" class="px-2 py-1 text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition font-medium">🎨 Niños</button>
+                                        <button type="button" onclick="setPresetImage('study')" class="px-2 py-1 text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition font-medium">📖 Biblia</button>
+                                        <button type="button" onclick="setPresetImage('fellowship')" class="px-2 py-1 text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition font-medium">☕ Comunión</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Ubicación / Lugar</label>
+                                <input type="text" id="event-location" required placeholder="Ej: Templo Principal / Salón de Jóvenes" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Breve Descripción</label>
+                                <textarea id="event-description" placeholder="Añade detalles adicionales importantes..." rows="3" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Coordinador</label>
+                                    <input type="text" id="event-coordinator" placeholder="Ej: Pastor Juan" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Teléfono Contacto</label>
+                                    <input type="tel" id="event-phone" placeholder="Ej: +54911223344" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2 pt-2">
+                                <button type="button" onclick="resetForm()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all duration-200">
+                                    Cancelar
+                                </button>
+                                <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all duration-200 shadow-sm">
+                                    Guardar Actividad
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- CARD CONFIGURACIÓN DE LA IGLESIA Y MINISTERIOS -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-6">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2 text-base">
+                            🛠️ Ajustes de la Iglesia
+                        </h3>
+                        
+                        <!-- Editar Nombre de la Iglesia -->
+                        <div class="space-y-2 border-b border-slate-100 pb-4">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Nombre de la Agenda / Iglesia</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="inputChurchName" placeholder="Nombre de la Iglesia" class="flex-grow p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <button onclick="updateChurchName()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-xl text-xs font-bold transition">Actualizar</button>
+                            </div>
+                        </div>
+
+                        <!-- Editar Versículo Destacado -->
+                        <div class="space-y-3 border-b border-slate-100 pb-4">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Versículo o Lema Destacado</label>
+                            <div class="space-y-2">
+                                <textarea id="inputChurchVerse" rows="2" placeholder="Escribe el versículo o lema aquí..." class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+                                <div class="flex gap-2">
+                                    <input type="text" id="inputChurchVerseRef" placeholder="Referencia (Ej: Juan 3:16)" class="flex-grow p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <button onclick="updateChurchVerse()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-xl text-xs font-bold transition whitespace-nowrap">Actualizar</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cambiar PIN de Seguridad -->
+                        <div class="space-y-2 border-b border-slate-100 pb-4">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">PIN de Seguridad (4 dígitos)</label>
+                                <button onclick="logoutCoordinator()" class="text-[10px] text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 bg-rose-50 px-2 py-0.5 rounded-md transition border border-rose-100">🔒 Bloquear Panel</button>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="password" id="inputChurchPin" maxlength="4" placeholder="PIN de 4 dígitos" class="flex-grow p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none tracking-widest font-bold text-center">
+                                <button onclick="updateChurchPin()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-xl text-xs font-bold transition">Actualizar PIN</button>
+                            </div>
+                        </div>
+
+                        <!-- Gestión de Ministerios -->
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Crear Ministerio Nuevo</h4>
+                                <form id="ministryForm" onsubmit="addMinistry(event)" class="space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/50">
+                                    <div>
+                                        <input type="text" id="newMinistryName" required placeholder="Nombre (Ej: Varones, Misiones)" class="w-full p-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Color de Tema</label>
+                                        <select id="newMinistryColor" class="w-full p-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none">
+                                            <option value="indigo">Índigo (Azul)</option>
+                                            <option value="purple">Púrpura (Morado)</option>
+                                            <option value="amber">Ámbar (Amarillo)</option>
+                                            <option value="rose">Rosa (Fucsia)</option>
+                                            <option value="sky">Celeste (Cielo)</option>
+                                            <option value="emerald">Esmeralda (Verde)</option>
+                                            <option value="teal">Turquesa</option>
+                                            <option value="pink">Rosa Claro</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-1.5 rounded-lg text-xs font-bold transition">
+                                        ➕ Registrar Ministerio
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Ministerios Activos</h4>
+                                <div id="adminMinistriesList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                                    <!-- Dinámico -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD CONFIGURACIÓN DE BOLETÍN WHATSAPP -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2 text-base">
+                            📲 Ajustes de Boletín WhatsApp
+                        </h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Personaliza el mensaje masivo que se genera para compartir en las redes y grupos de mensajería.</p>
+                        
+                        <!-- Encabezado Predeterminado -->
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Encabezado de boletín</label>
+                            <textarea id="inputBulletinHeader" rows="2" placeholder="Escribe un saludo inicial..." class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+                        </div>
+
+                        <!-- Línea Divisoria -->
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Línea Divisoria de Eventos</label>
+                            <input type="text" id="inputBulletinDivider" placeholder="Ej: ━━━━━━━━━━━━━━━━━━━━━ o 🕊️✨🕊️✨🕊️" class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+
+                        <!-- Filtros del Contenido -->
+                        <div class="space-y-2 py-2 border-y border-slate-100">
+                            <span class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Opciones de Contenido</span>
+                            
+                            <label class="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-slate-700">
+                                <input type="checkbox" id="inputBulletinShowDesc" class="w-4.5 h-4.5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                                Incluir descripciones de eventos
+                            </label>
+
+                            <label class="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-slate-700">
+                                <input type="checkbox" id="inputBulletinShowCoord" class="w-4.5 h-4.5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                                Incluir coordinador y celular
+                            </label>
+                        </div>
+
+                        <!-- Pie de Página / Mensaje de Cierre -->
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Mensaje de Cierre (Firma)</label>
+                            <textarea id="inputBulletinFooter" rows="3" placeholder="Ej: ¡Comparte esta bendición con otros!..." class="w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+                        </div>
+
+                        <button onclick="updateBulletinSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold transition shadow-sm">
+                            💾 Guardar Ajustes de Boletín
+                        </button>
+                    </div>
+
+                </div>
+
+                <!-- Lista de administración de Eventos Existentes -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 lg:col-span-2">
+                    <h3 class="font-bold text-slate-800 mb-4 flex items-center justify-between text-base">
+                        <span>📋 Listado de Actividades Activas</span>
+                        <span id="adminEventsCount" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-semibold">0 eventos</span>
+                    </h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-100 text-slate-400 font-semibold text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-2">Actividad</th>
+                                    <th class="py-3 px-2">Día/Fecha</th>
+                                    <th class="py-3 px-2">Hora</th>
+                                    <th class="py-3 px-2">Ministerio</th>
+                                    <th class="py-3 px-2 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminEventsTableBody">
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL DETALLE DE EVENTO -->
+    <div id="eventDetailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 hidden transition-opacity duration-300">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-100 transform scale-95 transition-transform duration-300" id="eventModalContent">
+            
+            <!-- Banner Color de Ministerio -->
+            <div id="modalBanner" class="h-28 bg-gradient-to-r from-indigo-600 to-indigo-800 p-6 flex flex-col justify-end relative">
+                <button onclick="closeEventModal()" class="absolute top-4 right-4 bg-black/30 hover:bg-black/50 text-white w-8 h-8 rounded-full flex items-center justify-center transition">×</button>
+                <div class="flex items-center gap-2">
+                    <span id="modalMinistryBadge" class="text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white px-2 py-0.5 rounded-md">General</span>
+                </div>
+                <h3 id="modalTitle" class="text-xl font-bold text-white mt-1 leading-tight">Reunión Especial de Oración</h3>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Información Clave en Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Fecha</span>
+                        <span id="modalDate" class="text-sm font-semibold text-slate-800">Miércoles, 20 May 2026</span>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Hora & Lugar</span>
+                        <span id="modalTimeAndPlace" class="text-sm font-semibold text-slate-800">19:30 hs • Templo Principal</span>
+                    </div>
+                </div>
+
+                <!-- Descripción -->
+                <div>
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Detalles de la Actividad</span>
+                    <p id="modalDescription" class="text-sm text-slate-600 leading-relaxed bg-slate-50/50 p-3 rounded-xl border border-slate-100/60">
+                        Acompañanos en nuestra noche especial de búsqueda y clamor. Un espacio para conectarnos espiritualmente y orar los unos por los otros.
+                    </p>
+                </div>
+
+                <!-- Detalles de Contacto -->
+                <div id="modalContactSection" class="border-t border-slate-100 pt-3 flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Contacto</span>
+                        <span id="modalCoordinator" class="text-xs font-semibold text-slate-700">Pastor Alejandro</span>
+                    </div>
+                    <a id="modalPhoneLink" href="#" class="text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                        📞 Enviar Mensaje
+                    </a>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="flex gap-2 pt-2 border-t border-slate-100">
+                    <button id="modalBtnShareWS" onclick="" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all duration-200 flex items-center justify-center gap-2">
+                        💬 Compartir por WhatsApp
+                    </button>
+                    <button id="modalBtnCopy" onclick="" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all duration-200 flex items-center justify-center gap-2">
+                        📋 Copiar Info
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie de Página -->
+    <footer class="bg-slate-900 text-slate-400 py-8 border-t border-slate-800 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center sm:px-6 lg:px-8 space-y-3">
+            <p class="text-sm">⛪ Agenda Digital Interactiva — Manteniendo la Iglesia Conectada</p>
+            <p class="text-xs text-slate-600">Puedes guardar esta página en tus marcadores. Los eventos y ministerios editados se guardan localmente en tu dispositivo.</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // CONFIGURACIONES Y EVENTOS PREESTABLECIDOS
+        const DEFAULT_CHURCH_NAME = "Iglesia de la Comunidad";
+        const DEFAULT_VERSE = "Hágase todo decentemente y con orden.";
+        const DEFAULT_VERSE_REF = "1 Corintios 14:40";
+        const DEFAULT_EVENTS = [
+            {
+                id: "e1",
+                title: "Culto de Celebración Familiar",
+                date: "2026-05-24", // Domingo
+                time: "10:30",
+                ministry: "General",
+                recurring: "weekly",
+                image: "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=600&q=80",
+                location: "Auditorio Principal",
+                description: "Nuestra reunión principal de alabanza y enseñanza de la Palabra. ¡Ven con toda tu familia!",
+                coordinator: "Pastor Principal",
+                phone: "+54911223344"
+            },
+            {
+                id: "e2",
+                title: "Reunión de Jóvenes 'Enfoque'",
+                date: "2026-05-23", // Sábado
+                time: "18:00",
+                ministry: "Jóvenes",
+                recurring: "weekly",
+                image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=80",
+                location: "Salón de Jóvenes",
+                description: "Un espacio diseñado para conectar con Dios, dinámicas grupales, alabanza juvenil y charlas de relevancia para hoy.",
+                coordinator: "Líder Mateo",
+                phone: "+54911556677"
+            },
+            {
+                id: "e3",
+                title: "Semillero de Fe (Escuela Dominical)",
+                date: "2026-05-24", // Domingo
+                time: "10:45",
+                ministry: "Niños",
+                recurring: "weekly",
+                image: "https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=600&q=80",
+                location: "Aulas del Sector Infantil",
+                description: "Clases dinámicas llenas de juegos, manualidades e historias bíblicas para niños de 3 a 11 años.",
+                coordinator: "Coordinadora Ana",
+                phone: "+54911443322"
+            },
+            {
+                id: "e4",
+                title: "Ayuno & Oración Congregacional",
+                date: "2026-05-20", // Miércoles (Hoy según contexto)
+                time: "08:00",
+                ministry: "General",
+                recurring: "weekly",
+                image: "https://images.unsplash.com/photo-1507434965515-61970f2bd7c6?auto=format&fit=crop&w=600&q=80",
+                location: "Templo Principal",
+                description: "Unidos humillando nuestro corazón en oración y búsqueda por las familias y nuestra nación.",
+                coordinator: "Pastora Carmen",
+                phone: ""
+            },
+            {
+                id: "e5",
+                title: "Té de Damas: Valientes",
+                date: "2026-05-21", // Jueves
+                time: "16:30",
+                ministry: "Damas",
+                recurring: "once",
+                image: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=600&q=80",
+                location: "Salón Multiusos",
+                description: "Una tarde especial de café, comunión fraterna y un devocional enfocado en la fortaleza espiritual de la mujer.",
+                coordinator: "Pastora Carmen",
+                phone: "+54911889900"
+            }
+        ];
+
+        // MINISTERIOS POR DEFECTO
+        const DEFAULT_MINISTRIES = {
+            "General": { bg: "bg-indigo-100", text: "text-indigo-800", border: "border-indigo-200", dot: "bg-indigo-600", banner: "from-indigo-600 to-indigo-800" },
+            "Jóvenes": { bg: "bg-purple-100", text: "text-purple-800", border: "border-purple-200", dot: "bg-purple-600", banner: "from-purple-600 to-purple-800" },
+            "Niños": { bg: "bg-amber-100", text: "text-amber-800", border: "border-amber-200", dot: "bg-amber-600", banner: "from-amber-500 to-amber-700" },
+            "Damas": { bg: "bg-rose-100", text: "text-rose-800", border: "border-rose-200", dot: "bg-rose-600", banner: "from-rose-500 to-rose-700" },
+            "Varones": { bg: "bg-sky-100", text: "text-sky-800", border: "border-sky-200", dot: "bg-sky-600", banner: "from-sky-600 to-sky-800" }
+        };
+
+        // PRESETS DE COLORES PARA MINISTERIOS
+        const COLOR_PRESETS = {
+            "indigo": { bg: "bg-indigo-100", text: "text-indigo-800", border: "border-indigo-200", dot: "bg-indigo-600", banner: "from-indigo-600 to-indigo-800" },
+            "purple": { bg: "bg-purple-100", text: "text-purple-800", border: "border-purple-200", dot: "bg-purple-600", banner: "from-purple-600 to-purple-800" },
+            "amber": { bg: "bg-amber-100", text: "text-amber-800", border: "border-amber-200", dot: "bg-amber-600", banner: "from-amber-500 to-amber-700" },
+            "rose": { bg: "bg-rose-100", text: "text-rose-800", border: "border-rose-200", dot: "bg-rose-600", banner: "from-rose-500 to-rose-700" },
+            "sky": { bg: "bg-sky-100", text: "text-sky-800", border: "border-sky-200", dot: "bg-sky-600", banner: "from-sky-600 to-sky-800" },
+            "emerald": { bg: "bg-emerald-100", text: "text-emerald-800", border: "border-emerald-200", dot: "bg-emerald-600", banner: "from-emerald-600 to-emerald-800" },
+            "teal": { bg: "bg-teal-100", text: "text-teal-800", border: "border-teal-200", dot: "bg-teal-600", banner: "from-teal-600 to-teal-800" },
+            "pink": { bg: "bg-pink-100", text: "text-pink-800", border: "border-pink-200", dot: "bg-pink-600", banner: "from-pink-600 to-pink-800" }
+        };
+
+        // PRESETS DE IMÁGENES PARA EL CREADOR DE EVENTOS
+        const IMAGE_PRESETS = {
+            "general": "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=600&q=80",
+            "youth": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=80",
+            "kids": "https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=600&q=80",
+            "study": "https://images.unsplash.com/photo-1507434965515-61970f2bd7c6?auto=format&fit=crop&w=600&q=80",
+            "fellowship": "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=600&q=80"
+        };
+
+        // VARIABLES DE ESTADO LOCAL
+        let events = [];
+        let ministries = {};
+        let currentView = 'semanal';
+        let selectedMinistryFilter = 'All';
+        // Miércoles 20 Mayo 2026 según el contexto provisto
+        let anchorDate = new Date(2026, 4, 20); // NOTA: Mes indexado en 0 (4 = Mayo).
+        let activeMonth = 4; // Mayo
+        let activeYear = 2026;
+        let coordinatorPin = "2026";
+        let isPinModalPendingView = null;
+
+        // INICIALIZADOR AL CARGAR LA PÁGINA
+        window.onload = function() {
+            initData();
+            renderMinistryFilters();
+            populateMinistryFormDropdown();
+            renderAdminMinistriesList();
+            switchView('semanal');
+            renderWeeklyTimeline();
+            generateBulletinText();
+        }
+
+        // Helper para formatear un objeto de fecha a formato YYYY-MM-DD
+        function formatDateString(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Determinar si una actividad está activa en una fecha específica aplicando las frecuencias
+        function isEventActiveOnDate(evt, dateObj) {
+            const eventDate = new Date(evt.date + 'T00:00:00');
+            
+            // Si el evento ocurre en el futuro respecto a la fecha objetivo, no se evalúa
+            const targetDateZero = new Date(dateObj);
+            targetDateZero.setHours(0,0,0,0);
+            const eventDateZero = new Date(eventDate);
+            eventDateZero.setHours(0,0,0,0);
+            
+            if (targetDateZero < eventDateZero) return false;
+
+            // Frecuencia: Una vez
+            if (evt.recurring === 'once' || !evt.recurring) {
+                return evt.date === formatDateString(dateObj);
+            }
+
+            // Frecuencia: Semanal
+            if (evt.recurring === 'weekly') {
+                return eventDate.getDay() === dateObj.getDay();
+            }
+
+            // Frecuencia: Quincenal (Cada 14 días a partir del original)
+            if (evt.recurring === 'biweekly') {
+                if (eventDate.getDay() !== dateObj.getDay()) return false;
+                const diffTime = targetDateZero - eventDateZero;
+                const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+                return (diffDays % 14) === 0;
+            }
+
+            // Frecuencia: Mensual (Mismo día del mes)
+            if (evt.recurring === 'monthly') {
+                return eventDate.getDate() === dateObj.getDate();
+            }
+
+            return false;
+        }
+
+        // Obtener el lunes de la semana correspondiente a una fecha
+        function getMonday(d) {
+            d = new Date(d);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Ajuste si es domingo
+            return new Date(d.setDate(diff));
+        }
+
+        // Manejar la carga de imágenes locales con compresión para evitar llenar el localStorage
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('file-name').textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+
+                    // Definimos dimensiones máximas razonables para móviles/web
+                    const MAX_WIDTH = 400;
+                    const MAX_HEIGHT = 250;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                    } else {
+                        if (height > MAX_HEIGHT) {
+                            width *= MAX_HEIGHT / height;
+                            height = MAX_HEIGHT;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Comprimimos al 60% en JPEG para optimizar almacenamiento en localstorage (pesa ~10-20KB)
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
+                    
+                    document.getElementById('event-image').value = compressedBase64;
+                    showPreview(compressedBase64);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Mostrar la vista previa en el formulario
+        function showPreview(src) {
+            const container = document.getElementById('image-preview-container');
+            const previewImg = document.getElementById('image-preview-el');
+            
+            previewImg.src = src;
+            container.classList.remove('hidden');
+        }
+
+        // Eliminar la imagen cargada
+        function removeUploadedImage() {
+            document.getElementById('event-image').value = '';
+            document.getElementById('event-image-file').value = '';
+            document.getElementById('file-name').textContent = 'Ningún archivo seleccionado';
+            document.getElementById('image-preview-container').classList.add('hidden');
+        }
+
+        // Asignar imagen preestablecida
+        function setPresetImage(key) {
+            const url = IMAGE_PRESETS[key] || '';
+            document.getElementById('event-image').value = url;
+            document.getElementById('file-name').textContent = 'Preset: ' + key;
+            showPreview(url);
+        }
+
+        // Cargar eventos y ministerios de LocalStorage o usar demos
+        function initData() {
+            // Cargar Ministerios
+            const savedMinistries = localStorage.getItem('church_ministries_data');
+            if (savedMinistries) {
+                ministries = JSON.parse(savedMinistries);
+            } else {
+                ministries = {...DEFAULT_MINISTRIES};
+                localStorage.setItem('church_ministries_data', JSON.stringify(ministries));
+            }
+
+            // Cargar Eventos
+            const savedEvents = localStorage.getItem('church_events_data');
+            if (savedEvents) {
+                events = JSON.parse(savedEvents);
+            } else {
+                events = [...DEFAULT_EVENTS];
+                localStorage.setItem('church_events_data', JSON.stringify(events));
+            }
+            
+            // Cargar Nombre de la Iglesia
+            const savedName = localStorage.getItem('church_name');
+            const finalChurchName = savedName || DEFAULT_CHURCH_NAME;
+            document.getElementById('churchNameText').textContent = finalChurchName;
+            document.getElementById('inputChurchName').value = finalChurchName;
+
+            // Cargar Versículo Lema
+            const savedVerse = localStorage.getItem('church_verse') || DEFAULT_VERSE;
+            const savedVerseRef = localStorage.getItem('church_verse_ref') || DEFAULT_VERSE_REF;
+            document.getElementById('churchVerseText').textContent = `"${savedVerse}"`;
+            document.getElementById('churchVerseRef').textContent = savedVerseRef ? `— ${savedVerseRef}` : '';
+            document.getElementById('inputChurchVerse').value = savedVerse;
+            document.getElementById('inputChurchVerseRef').value = savedVerseRef;
+
+            // Cargar PIN de Seguridad
+            coordinatorPin = localStorage.getItem('church_pin') || "2026";
+            document.getElementById('inputChurchPin').value = coordinatorPin;
+
+            // Cargar Configuración de WhatsApp / Boletines
+            const savedBHeader = localStorage.getItem('bulletin_header') || "🕊️ ¡Bendecida Semana Iglesia! 🕊️";
+            const savedBFooter = localStorage.getItem('bulletin_footer') || "👉 *¡Comparte esta bendición con otros!* Todo es mejor en comunidad. ✨";
+            const savedBDivider = localStorage.getItem('bulletin_divider') || "━━━━━━━━━━━━━━━━━━━━━";
+            const savedBShowDesc = localStorage.getItem('bulletin_show_desc') !== 'false';
+            const savedBShowCoord = localStorage.getItem('bulletin_show_coord') === 'true';
+
+            document.getElementById('inputBulletinHeader').value = savedBHeader;
+            document.getElementById('inputBulletinFooter').value = savedBFooter;
+            document.getElementById('inputBulletinDivider').value = savedBDivider;
+            document.getElementById('inputBulletinShowDesc').checked = savedBShowDesc;
+            document.getElementById('inputBulletinShowCoord').checked = savedBShowCoord;
+
+            // Sincronizar el título de la pestaña del generador
+            document.getElementById('bulletinHeaderTitle').value = savedBHeader;
+        }
+
+        // Restaurar valores iniciales de demostración
+        function resetDefaultEvents() {
+            events = [...DEFAULT_EVENTS];
+            ministries = {...DEFAULT_MINISTRIES};
+            localStorage.setItem('church_events_data', JSON.stringify(events));
+            localStorage.setItem('church_ministries_data', JSON.stringify(ministries));
+            localStorage.setItem('church_name', DEFAULT_CHURCH_NAME);
+            localStorage.setItem('church_verse', DEFAULT_VERSE);
+            localStorage.setItem('church_verse_ref', DEFAULT_VERSE_REF);
+            localStorage.setItem('church_pin', "2026");
+            
+            localStorage.removeItem('bulletin_header');
+            localStorage.removeItem('bulletin_footer');
+            localStorage.removeItem('bulletin_divider');
+            localStorage.removeItem('bulletin_show_desc');
+            localStorage.removeItem('bulletin_show_coord');
+
+            coordinatorPin = "2026";
+            document.getElementById('inputChurchPin').value = "2026";
+            sessionStorage.removeItem('coordinator_authenticated');
+            
+            document.getElementById('churchNameText').textContent = DEFAULT_CHURCH_NAME;
+            document.getElementById('inputChurchName').value = DEFAULT_CHURCH_NAME;
+            
+            document.getElementById('churchVerseText').textContent = `"${DEFAULT_VERSE}"`;
+            document.getElementById('churchVerseRef').textContent = `— ${DEFAULT_VERSE_REF}`;
+            document.getElementById('inputChurchVerse').value = DEFAULT_VERSE;
+            document.getElementById('inputChurchVerseRef').value = DEFAULT_VERSE_REF;
+            
+            showToast("🔄 Configuración y demos restaurados");
+            
+            initData();
+            renderMinistryFilters();
+            populateMinistryFormDropdown();
+            renderAdminMinistriesList();
+            renderAllViews();
+        }
+
+        function renderAllViews() {
+            renderWeeklyTimeline();
+            renderMonthlyCalendar();
+            generateBulletinText();
+            renderAdminTable();
+        }
+
+        // CAMBIAR DE VISTAS (Pestañas superiores)
+        function switchView(viewName) {
+            // Si intenta entrar al panel de administración y no está autenticado
+            if (viewName === 'admin' && sessionStorage.getItem('coordinator_authenticated') !== 'true') {
+                isPinModalPendingView = 'admin';
+                openPinModal();
+                return;
+            }
+
+            currentView = viewName;
+            
+            // Ocultar todas las secciones
+            document.getElementById('view-semanal').classList.add('hidden');
+            document.getElementById('view-mensual').classList.add('hidden');
+            document.getElementById('view-boletin').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+            
+            // Mostrar la seleccionada
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            // Actualizar botones de navegación
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn bg-indigo-800/50 text-white hover:bg-indigo-800 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-2";
+            });
+
+            const activeBtn = document.getElementById(`btn-${viewName}`);
+            activeBtn.className = "nav-btn bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 shadow-sm flex items-center gap-2";
+
+            // Control de sección de filtros
+            const filterSection = document.getElementById('filterSection');
+            if (viewName === 'semanal' || viewName === 'mensual') {
+                filterSection.classList.remove('hidden');
+            } else {
+                filterSection.classList.add('hidden');
+            }
+
+            // Inicializar vistas correspondientes
+            if (viewName === 'semanal') renderWeeklyTimeline();
+            if (viewName === 'mensual') {
+                renderMonthlyCalendar();
+                closeSelectedDayPanel();
+            }
+            if (viewName === 'boletin') generateBulletinText();
+            if (viewName === 'admin') {
+                renderAdminTable();
+                resetForm();
+            }
+        }
+
+        // RENDER DE LOS FILTROS DE MINISTERIO SUPERIORES
+        function renderMinistryFilters() {
+            const container = document.getElementById('ministryFilters');
+            container.innerHTML = '';
+            
+            // Botón para filtrar todos
+            const allActive = selectedMinistryFilter === 'All' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+            container.innerHTML += `
+                <button onclick="setMinistryFilter('All')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${allActive}">
+                    👥 Todos
+                </button>
+            `;
+
+            for (const key in ministries) {
+                const style = ministries[key] || DEFAULT_MINISTRIES['General'];
+                const isActive = selectedMinistryFilter === key;
+                const btnClass = isActive ? `${style.dot} text-white font-bold` : `${style.bg} ${style.text} border ${style.border} hover:opacity-85`;
+                container.innerHTML += `
+                    <button onclick="setMinistryFilter('${key}')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${btnClass}">
+                        ${key}
+                    </button>
+                `;
+            }
+        }
+
+        function setMinistryFilter(ministryName) {
+            selectedMinistryFilter = ministryName;
+            renderMinistryFilters();
+            filterAndRender();
+        }
+
+        function filterAndRender() {
+            if (currentView === 'semanal') renderWeeklyTimeline();
+            if (currentView === 'mensual') renderMonthlyCalendar();
+        }
+
+        function shiftWeek(offset) {
+            anchorDate.setDate(anchorDate.getDate() + (offset * 7));
+            renderWeeklyTimeline();
+        }
+
+        function shiftMonth(offset) {
+            activeMonth += offset;
+            if (activeMonth < 0) {
+                activeMonth = 11;
+                activeYear--;
+            } else if (activeMonth > 11) {
+                activeMonth = 0;
+                activeYear++;
+            }
+            renderMonthlyCalendar();
+        }
+
+        function getSpanishDateName(dateString) {
+            const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            const date = new Date(dateString + 'T00:00:00');
+            return days[date.getDay()];
+        }
+
+        // RENDER: VISTA SEMANAL DIA A DIA
+        function renderWeeklyTimeline() {
+            const monday = getMonday(anchorDate);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+
+            // Actualizar etiqueta del rango de la semana
+            const options = { day: 'numeric', month: 'short' };
+            const labelText = `${monday.toLocaleDateString('es-ES', options)} — ${sunday.toLocaleDateString('es-ES', options)} (${activeYear})`;
+            document.getElementById('weekRangeLabel').textContent = labelText;
+
+            const gridContainer = document.getElementById('weeklyTimelineGrid');
+            gridContainer.innerHTML = '';
+
+            const daysOfThisWeek = [];
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(monday);
+                dayDate.setDate(monday.getDate() + i);
+                daysOfThisWeek.push(dayDate);
+            }
+
+            const searchString = document.getElementById('searchInput').value.toLowerCase();
+
+            daysOfThisWeek.forEach(day => {
+                const dateKey = formatDateString(day);
+                const isToday = new Date().toDateString() === day.toDateString();
+
+                // Filtrar eventos aplicando la lógica de frecuencias
+                const daysEvents = events.filter(e => {
+                    const matchDate = isEventActiveOnDate(e, day);
+                    const matchMinistry = (selectedMinistryFilter === 'All' || e.ministry === selectedMinistryFilter);
+                    const matchSearch = e.title.toLowerCase().includes(searchString) || e.description.toLowerCase().includes(searchString);
+
+                    return matchDate && matchMinistry && matchSearch;
+                });
+
+                // Formatear Nombres en Español
+                const dayName = day.toLocaleDateString('es-ES', { weekday: 'long' });
+                const uppercaseDayName = dayName.charAt(0).toUpperCase() + dayName.slice(1);
+                const readableDay = `${uppercaseDayName} ${day.getDate()}`;
+
+                // Construir Tarjeta del Día
+                let dayCardHTML = `
+                    <div class="flex flex-col bg-white rounded-2xl p-4 shadow-xs border ${isToday ? 'border-indigo-400 bg-indigo-50/20' : 'border-slate-100'} min-h-[300px]">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                            <span class="font-bold text-sm text-slate-800">${readableDay}</span>
+                            ${isToday ? '<span class="text-[10px] uppercase font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">Hoy</span>' : ''}
+                        </div>
+                        
+                        <div class="flex-grow space-y-3 flex flex-col justify-start">
+                `;
+
+                if (daysEvents.length === 0) {
+                    dayCardHTML += `
+                        <div class="flex-grow flex flex-col items-center justify-center text-center py-6 text-slate-300">
+                            <span class="text-xl">🕊️</span>
+                            <p class="text-[10px] font-medium mt-1">Sin actividades</p>
+                        </div>
+                    `;
+                } else {
+                    daysEvents.sort((a, b) => a.time.localeCompare(b.time));
+                    
+                    daysEvents.forEach(evt => {
+                        const style = ministries[evt.ministry] || DEFAULT_MINISTRIES['General'];
+                        
+                        // Añadir soporte para miniatura de imagen si tiene asignada una
+                        const imgHTML = evt.image ? `
+                            <img src="${evt.image}" onerror="this.style.display='none'" class="w-full h-16 object-cover rounded-lg mb-2 mt-1" alt="${evt.title}">
+                        ` : '';
+
+                        dayCardHTML += `
+                            <div onclick="openEventModal('${evt.id}', '${dateKey}')" class="group cursor-pointer p-2.5 rounded-xl border ${style.border} ${style.bg} hover:shadow-md hover:scale-[1.02] transition-all duration-200 text-left">
+                                <div class="flex justify-between items-start gap-1">
+                                    <span class="text-[10px] font-bold text-slate-500 bg-white/70 px-1.5 py-0.5 rounded-md">${evt.time} hs</span>
+                                    <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-slate-600 transition">${evt.ministry}</span>
+                                </div>
+                                ${imgHTML}
+                                <h4 class="font-bold text-xs ${style.text} mt-1.5 leading-tight line-clamp-2">${evt.title}</h4>
+                                <p class="text-[10px] text-slate-500 mt-1 truncate">📍 ${evt.location}</p>
+                            </div>
+                        `;
+                    });
+                }
+
+                dayCardHTML += `
+                        </div>
+                    </div>
+                `;
+
+                gridContainer.innerHTML += dayCardHTML;
+            });
+        }
+
+        // RENDER: CALENDARIO MENSUAL
+        function renderMonthlyCalendar() {
+            const firstDayOfMonth = new Date(activeYear, activeMonth, 1);
+            const startDayIndex = firstDayOfMonth.getDay(); 
+            const lastDate = new Date(activeYear, activeMonth + 1, 0).getDate();
+
+            const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+            document.getElementById('monthYearLabel').textContent = `${monthNames[activeMonth]} ${activeYear}`;
+
+            const grid = document.getElementById('calendarDaysGrid');
+            grid.innerHTML = '';
+
+            // Celdas vacías del mes anterior
+            for (let i = 0; i < startDayIndex; i++) {
+                grid.innerHTML += `<div class="bg-slate-50/50 border border-slate-50 rounded-xl min-h-[60px]"></div>`;
+            }
+
+            const searchString = document.getElementById('searchInput').value.toLowerCase();
+
+            for (let day = 1; day <= lastDate; day++) {
+                const dateKey = `${activeYear}-${String(activeMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const currDateObject = new Date(activeYear, activeMonth, day);
+
+                const isToday = new Date().toDateString() === currDateObject.toDateString();
+
+                // Filtrar eventos usando la función avanzada de frecuencias
+                const dayEvents = events.filter(e => {
+                    const matchDate = isEventActiveOnDate(e, currDateObject);
+                    const matchMinistry = (selectedMinistryFilter === 'All' || e.ministry === selectedMinistryFilter);
+                    const matchSearch = e.title.toLowerCase().includes(searchString) || e.description.toLowerCase().includes(searchString);
+                    return matchDate && matchMinistry && matchSearch;
+                });
+
+                let dayContent = '';
+                if (dayEvents.length > 0) {
+                    dayContent = `<div class="flex flex-wrap gap-1 justify-center mt-1.5">`;
+                    dayEvents.slice(0, 3).forEach(e => {
+                        const style = ministries[e.ministry] || DEFAULT_MINISTRIES['General'];
+                        dayContent += `<span class="w-2.5 h-2.5 rounded-full ${style.dot}" title="${e.title}"></span>`;
+                    });
+                    if (dayEvents.length > 3) {
+                        dayContent += `<span class="text-[8px] font-bold text-slate-400">+${dayEvents.length - 3}</span>`;
+                    }
+                    dayContent += `</div>`;
+                }
+
+                const hasEventsClass = dayEvents.length > 0 ? 'bg-indigo-50/40 border-indigo-100 hover:bg-indigo-100/30' : 'bg-white hover:bg-slate-50';
+
+                grid.innerHTML += `
+                    <div onclick="selectCalendarDay('${dateKey}', ${dayEvents.length > 0})" class="p-2 border rounded-xl flex flex-col justify-between cursor-pointer transition ${isToday ? 'border-amber-500 ring-2 ring-amber-400' : 'border-slate-100'} ${hasEventsClass} min-h-[60px]">
+                        <span class="text-xs font-semibold ${isToday ? 'text-amber-600 font-bold' : 'text-slate-600'}">${day}</span>
+                        ${dayContent}
+                    </div>
+                `;
+            }
+        }
+
+        // PANEL DE DETALLES DEL DÍA SELECCIONADO EN EL CALENDARIO
+        function selectCalendarDay(dateKey, hasEvents) {
+            const panel = document.getElementById('selectedDayEventsPanel');
+            const container = document.getElementById('selectedDayEventsContainer');
+            
+            if (!hasEvents) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            const targetDate = new Date(dateKey + 'T00:00:00');
+            const labelText = `Actividades del ${targetDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+            document.getElementById('selectedDayLabel').textContent = labelText;
+
+            // Filtrar usando la función de recurrencias
+            const dayEvents = events.filter(e => {
+                return isEventActiveOnDate(e, targetDate);
+            });
+
+            container.innerHTML = '';
+            dayEvents.forEach(evt => {
+                const style = ministries[evt.ministry] || DEFAULT_MINISTRIES['General'];
+                const imgHTML = evt.image ? `
+                    <img src="${evt.image}" onerror="this.style.display='none'" class="w-full h-32 object-cover rounded-xl mb-3" alt="${evt.title}">
+                ` : '';
+
+                container.innerHTML += `
+                    <div class="bg-white p-4 rounded-xl border border-slate-200/60 shadow-xs flex flex-col justify-between text-left">
+                        <div>
+                            ${imgHTML}
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-semibold ${style.text} bg-white px-2 py-0.5 rounded-full border border-slate-100">${evt.time} hs</span>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">${evt.ministry}</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-800 mb-1">${evt.title}</h4>
+                            <p class="text-xs text-slate-500 line-clamp-2 mb-2">${evt.description}</p>
+                            <p class="text-xs text-slate-400">📍 ${evt.location}</p>
+                        </div>
+                        <button onclick="openEventModal('${evt.id}', '${dateKey}')" class="mt-4 w-full py-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">Ver Detalles</button>
+                    </div>
+                `;
+            });
+
+            panel.classList.remove('hidden');
+            panel.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeSelectedDayPanel() {
+            document.getElementById('selectedDayEventsPanel').classList.add('hidden');
+        }
+
+        // MODALES DE DETALLE DE EVENTO
+        function openEventModal(eventId, eventSpecificDate) {
+            const evt = events.find(e => e.id === eventId);
+            if (!evt) return;
+
+            const modal = document.getElementById('eventDetailModal');
+            const style = ministries[evt.ministry] || DEFAULT_MINISTRIES['General'];
+
+            const banner = document.getElementById('modalBanner');
+            
+            // Si el evento tiene imagen, usarla como fondo del banner con un degradado de legibilidad
+            if (evt.image) {
+                banner.className = `h-40 p-6 flex flex-col justify-end relative bg-slate-900 transition-all duration-300`;
+                banner.style.backgroundImage = `linear-gradient(to top, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.3) 100%), url('${evt.image}')`;
+                banner.style.backgroundSize = "cover";
+                banner.style.backgroundPosition = "center";
+            } else {
+                banner.className = `h-28 bg-gradient-to-r ${style.banner} p-6 flex flex-col justify-end relative transition-all duration-300`;
+                banner.style.backgroundImage = "none";
+            }
+            
+            document.getElementById('modalMinistryBadge').className = `text-[10px] font-bold uppercase tracking-wider bg-white/25 text-white px-2 py-0.5 rounded-md w-fit backdrop-blur-xs`;
+            document.getElementById('modalMinistryBadge').textContent = evt.ministry;
+            document.getElementById('modalTitle').textContent = evt.title;
+
+            const targetDate = new Date(eventSpecificDate + 'T00:00:00');
+            const formattedDate = targetDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('modalDate').textContent = formattedDate;
+            document.getElementById('modalTimeAndPlace').innerHTML = `${evt.time} hs <br>📍 ${evt.location}`;
+            
+            document.getElementById('modalDescription').textContent = evt.description || 'No hay descripción detallada disponible.';
+
+            const contactSection = document.getElementById('modalContactSection');
+            if (evt.coordinator || evt.phone) {
+                contactSection.classList.remove('hidden');
+                document.getElementById('modalCoordinator').textContent = evt.coordinator || 'Coordinador del Ministerio';
+                
+                const phoneLink = document.getElementById('modalPhoneLink');
+                if (evt.phone) {
+                    phoneLink.classList.remove('hidden');
+                    const wpText = encodeURIComponent(`¡Hola! Quisiera más información sobre la actividad "${evt.title}" del día ${formattedDate}.`);
+                    phoneLink.href = `https://api.whatsapp.com/send?phone=${evt.phone.replace(/[^0-9+]/g, '')}&text=${wpText}`;
+                } else {
+                    phoneLink.classList.add('hidden');
+                }
+            } else {
+                contactSection.classList.add('hidden');
+            }
+
+            document.getElementById('modalBtnShareWS').onclick = function() {
+                shareSingleEventWhatsApp(evt, eventSpecificDate);
+            };
+            document.getElementById('modalBtnCopy').onclick = function() {
+                copySingleEventInfo(evt, eventSpecificDate);
+            };
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('bg-slate-900/0');
+                modal.classList.add('bg-slate-900/60');
+                document.getElementById('eventModalContent').classList.remove('scale-95');
+                document.getElementById('eventModalContent').classList.add('scale-100');
+            }, 50);
+        }
+
+        function closeEventModal() {
+            const modal = document.getElementById('eventDetailModal');
+            document.getElementById('eventModalContent').classList.remove('scale-100');
+            document.getElementById('eventModalContent').classList.add('scale-95');
+            modal.classList.remove('bg-slate-900/60');
+            modal.classList.add('bg-slate-900/0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // COMPARTIR EVENTO INDIVIDUAL
+        function shareSingleEventWhatsApp(evt, specificDate) {
+            const targetDate = new Date(specificDate + 'T00:00:00');
+            const dayName = getSpanishDateName(specificDate);
+            const formattedDate = `${dayName} ${targetDate.getDate()}/${targetDate.getMonth() + 1}`;
+            
+            let freqText = "";
+            if (evt.recurring === 'weekly') freqText = " (Semanal)";
+            else if (evt.recurring === 'biweekly') freqText = " (Quincenal)";
+            else if (evt.recurring === 'monthly') freqText = " (Mensual)";
+
+            const message = `✨ *¡TE INVITAMOS!* ✨\n\n` +
+                `⛪ *${evt.title}*\n` +
+                `📅 *Día:* ${formattedDate}${freqText}\n` +
+                `⏰ *Hora:* ${evt.time} hs\n` +
+                `📍 *Lugar:* ${evt.location}\n\n` +
+                `💬 ${evt.description || '¡No te lo pierdas, te esperamos!'}\n\n` +
+                `👥 _Ministerio: ${evt.ministry}_\n` +
+                `📱 _Más info: ${evt.coordinator || ''} ${evt.phone || ''}_`;
+
+            const wpUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+            window.open(wpUrl, '_blank');
+        }
+
+        function copySingleEventInfo(evt, specificDate) {
+            const targetDate = new Date(specificDate + 'T00:00:00');
+            const dayName = getSpanishDateName(specificDate);
+            const formattedDate = `${dayName} ${targetDate.getDate()}/${targetDate.getMonth() + 1}`;
+
+            const text = `✨ ¡TE INVITAMOS! ✨\n\n` +
+                `⛪ ${evt.title}\n` +
+                `📅 Día: ${formattedDate}\n` +
+                `⏰ Hora: ${evt.time} hs\n` +
+                `📍 Lugar: ${evt.location}\n\n` +
+                `${evt.description || ''}\n\n` +
+                `Ministerio: ${evt.ministry}`;
+
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            showToast("📋 ¡Detalles copiados al portapapeles!");
+        }
+
+        // GENERADOR DE BOLETÍN COMPLETO
+        function generateBulletinText() {
+            const rangeType = document.getElementById('bulletinRange').value;
+            const customHeader = document.getElementById('bulletinHeaderTitle').value;
+            
+            const divider = localStorage.getItem('bulletin_divider') || "━━━━━━━━━━━━━━━━━━━━━";
+            const footer = localStorage.getItem('bulletin_footer') || "👉 *¡Comparte esta bendición con otros!* Todo es mejor en comunidad. ✨";
+            const showDesc = localStorage.getItem('bulletin_show_desc') !== 'false';
+            const showCoord = localStorage.getItem('bulletin_show_coord') === 'true';
+
+            const monday = getMonday(anchorDate);
+            let startDate = new Date(monday);
+            let endDate = new Date(monday);
+
+            if (rangeType === 'week') {
+                endDate.setDate(monday.getDate() + 6);
+            } else if (rangeType === 'weekend') {
+                startDate.setDate(monday.getDate() + 4); 
+                endDate.setDate(monday.getDate() + 6);   
+            } else if (rangeType === 'today') {
+                startDate = new Date(anchorDate);
+                endDate = new Date(anchorDate);
+            }
+
+            // Evaluar eventos en el rango aplicando las frecuencias avanzadas
+            const daysMap = {};
+            let temp = new Date(startDate);
+            while(temp <= endDate) {
+                const dateString = formatDateString(temp);
+                daysMap[dateString] = [];
+                temp.setDate(temp.getDate() + 1);
+            }
+
+            events.forEach(e => {
+                for (const dKey in daysMap) {
+                    const evalDateObj = new Date(dKey + 'T00:00:00');
+                    if (isEventActiveOnDate(e, evalDateObj)) {
+                        daysMap[dKey].push(e);
+                    }
+                }
+            });
+
+            let message = `${customHeader}\n`;
+            message += `${divider}\n\n`;
+
+            let eventCount = 0;
+            for (const dKey in daysMap) {
+                const dayEvents = daysMap[dKey];
+                if (dayEvents.length === 0) continue;
+
+                const currD = new Date(dKey + 'T00:00:00');
+                const dayName = getSpanishDateName(dKey);
+                const prettyDay = `📅 *${dayName.toUpperCase()} ${currD.getDate()}*`;
+
+                message += `${prettyDay}\n`;
+                dayEvents.sort((a,b) => a.time.localeCompare(b.time));
+
+                dayEvents.forEach(evt => {
+                    eventCount++;
+                    let freqLabel = "";
+                    if (evt.recurring === "biweekly") freqLabel = " 🔄 _(Quincenal)_";
+                    if (evt.recurring === "monthly") freqLabel = " 🔄 _(Mensual)_";
+
+                    message += `🔹 *${evt.time} hs* - ${evt.title}${freqLabel}\n`;
+                    message += `  📍 _Lugar: ${evt.location}_\n`;
+                    if (showDesc && evt.description) {
+                        message += `  📝 _${evt.description}_\n`;
+                    }
+                    if (showCoord && (evt.coordinator || evt.phone)) {
+                        message += `  👥 _Contacto: ${evt.coordinator || ''} ${evt.phone || ''}_\n`;
+                    }
+                    message += `\n`;
+                });
+                message += `${divider}\n\n`;
+            }
+
+            if (eventCount === 0) {
+                message += `🕊️ No hay eventos programados para este período.\n\nDisfruta de una semana en bendición.`;
+            } else {
+                message += `${footer}`;
+            }
+
+            document.getElementById('bulletinTextArea').value = message;
+        }
+
+        function copyBulletinToClipboard() {
+            const text = document.getElementById('bulletinTextArea').value;
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            showToast("📋 ¡Boletín copiado al portapapeles!");
+        }
+
+        function shareBulletinWhatsApp() {
+            const text = document.getElementById('bulletinTextArea').value;
+            const wpUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+            window.open(wpUrl, '_blank');
+        }
+
+        // MODO ADMINISTRADOR: PANEL DE EVENTOS
+        function renderAdminTable() {
+            const tableBody = document.getElementById('adminEventsTableBody');
+            tableBody.innerHTML = '';
+            document.getElementById('adminEventsCount').textContent = `${events.length} actividades`;
+
+            const sorted = [...events].sort((a, b) => b.date.localeCompare(a.date));
+
+            sorted.forEach(evt => {
+                const targetD = new Date(evt.date + 'T00:00:00');
+                
+                let recurrenceLabel = '';
+                if (evt.recurring === 'weekly') recurrenceLabel = ' (Sem);';
+                else if (evt.recurring === 'biweekly') recurrenceLabel = ' (Quinc);';
+                else if (evt.recurring === 'monthly') recurrenceLabel = ' (Mens);';
+
+                const formattedDate = targetD.toLocaleDateString('es', { day: 'numeric', month: 'short' }) + recurrenceLabel;
+                
+                tableBody.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                        <td class="py-3 px-2">
+                            <span class="font-bold text-slate-700 block">${evt.title}</span>
+                            <span class="text-xs text-slate-400 block">${evt.location}</span>
+                        </td>
+                        <td class="py-3 px-2 text-xs font-semibold text-slate-600">${formattedDate}</td>
+                        <td class="py-3 px-2 text-xs text-slate-600">${evt.time} hs</td>
+                        <td class="py-3 px-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                                ${evt.ministry}
+                            </span>
+                        </td>
+                        <td class="py-3 px-2 text-right">
+                            <div class="inline-flex gap-1">
+                                <button onclick="editEvent('${evt.id}')" class="text-xs font-semibold text-indigo-600 hover:bg-indigo-50 px-2.5 py-1 rounded-lg transition">Editar</button>
+                                <button onclick="deleteEvent('${evt.id}')" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition">Eliminar</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function saveEvent(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('event-id').value;
+            const title = document.getElementById('event-title').value;
+            const date = document.getElementById('event-date').value;
+            const time = document.getElementById('event-time').value;
+            const ministry = document.getElementById('event-ministry').value;
+            const recurring = document.getElementById('event-recurring').value;
+            const image = document.getElementById('event-image').value.trim();
+            const location = document.getElementById('event-location').value;
+            const description = document.getElementById('event-description').value;
+            const coordinator = document.getElementById('event-coordinator').value;
+            const phone = document.getElementById('event-phone').value;
+
+            if (id) {
+                const idx = events.findIndex(ev => ev.id === id);
+                if (idx !== -1) {
+                    events[idx] = { id, title, date, time, ministry, recurring, image, location, description, coordinator, phone };
+                    showToast("💾 Cambios guardados en la actividad");
+                }
+            } else {
+                const newId = 'e' + Date.now();
+                events.push({ id: newId, title, date, time, ministry, recurring, image, location, description, coordinator, phone });
+                showToast("✨ Nueva actividad creada");
+            }
+
+            localStorage.setItem('church_events_data', JSON.stringify(events));
+            renderAllViews();
+            resetForm();
+        }
+
+        function editEvent(id) {
+            const evt = events.find(e => e.id === id);
+            if (!evt) return;
+
+            document.getElementById('event-id').value = evt.id;
+            document.getElementById('event-title').value = evt.title;
+            document.getElementById('event-date').value = evt.date;
+            document.getElementById('event-time').value = evt.time;
+            document.getElementById('event-ministry').value = evt.ministry;
+            document.getElementById('event-recurring').value = evt.recurring || 'once';
+            document.getElementById('event-image').value = evt.image || '';
+            
+            if (evt.image) {
+                showPreview(evt.image);
+                document.getElementById('file-name').textContent = evt.image.startsWith('data:') ? 'Imagen Cargada' : 'Preestablecida';
+            } else {
+                document.getElementById('image-preview-container').classList.add('hidden');
+                document.getElementById('file-name').textContent = 'Ningún archivo seleccionado';
+            }
+
+            document.getElementById('event-location').value = evt.location;
+            document.getElementById('event-description').value = evt.description || '';
+            document.getElementById('event-coordinator').value = evt.coordinator || '';
+            document.getElementById('event-phone').value = evt.phone || '';
+
+            document.getElementById('formTitle').textContent = `📝 Editar Actividad`;
+            document.getElementById('eventForm').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function deleteEvent(id) {
+            // Eliminar directamente y emitir un toast (evitando confirm())
+            events = events.filter(e => e.id !== id);
+            localStorage.setItem('church_events_data', JSON.stringify(events));
+            showToast("🗑️ Actividad eliminada", "🗑️");
+            renderAllViews();
+        }
+
+        function resetForm() {
+            document.getElementById('eventForm').reset();
+            document.getElementById('event-id').value = '';
+            document.getElementById('formTitle').textContent = `📝 Registrar Nueva Actividad`;
+            
+            removeUploadedImage();
+            
+            populateMinistryFormDropdown();
+        }
+
+        // GESTIÓN DE CONFIGURACIÓN GLOBAL (AJUSTES DE IGLESIA)
+        function updateChurchName() {
+            const input = document.getElementById('inputChurchName');
+            const name = input.value.trim();
+            if (!name) return;
+            
+            localStorage.setItem('church_name', name);
+            document.getElementById('churchNameText').textContent = name;
+            showToast("⛪ Nombre de la iglesia actualizado");
+        }
+
+        function updateChurchVerse() {
+            const verseText = document.getElementById('inputChurchVerse').value.trim();
+            const verseRef = document.getElementById('inputChurchVerseRef').value.trim();
+            
+            localStorage.setItem('church_verse', verseText);
+            localStorage.setItem('church_verse_ref', verseRef);
+            
+            document.getElementById('churchVerseText').textContent = `"${verseText}"`;
+            document.getElementById('churchVerseRef').textContent = verseRef ? `— ${verseRef}` : '';
+            
+            showToast("📖 Versículo destacado actualizado");
+        }
+
+        // ACTUALIZAR AJUSTES DE BOLETÍN WHATSAPP
+        function updateBulletinSettings() {
+            const header = document.getElementById('inputBulletinHeader').value;
+            const footer = document.getElementById('inputBulletinFooter').value;
+            const divider = document.getElementById('inputBulletinDivider').value;
+            const showDesc = document.getElementById('inputBulletinShowDesc').checked;
+            const showCoord = document.getElementById('inputBulletinShowCoord').checked;
+
+            localStorage.setItem('bulletin_header', header);
+            localStorage.setItem('bulletin_footer', footer);
+            localStorage.setItem('bulletin_divider', divider);
+            localStorage.setItem('bulletin_show_desc', showDesc);
+            localStorage.setItem('bulletin_show_coord', showCoord);
+
+            // Sincronizar el input de la página del boletín
+            document.getElementById('bulletinHeaderTitle').value = header;
+
+            showToast("📲 Configuración del boletín guardada con éxito", "📲");
+            generateBulletinText();
+        }
+
+        // GESTIÓN DINÁMICA DE MINISTERIOS
+        function populateMinistryFormDropdown() {
+            const dropdown = document.getElementById('event-ministry');
+            dropdown.innerHTML = '';
+            for (const name in ministries) {
+                dropdown.innerHTML += `<option value="${name}">${name}</option>`;
+            }
+        }
+
+        function renderAdminMinistriesList() {
+            const container = document.getElementById('adminMinistriesList');
+            container.innerHTML = '';
+            for (const name in ministries) {
+                const style = ministries[name];
+                const isGeneral = name === 'General';
+                container.innerHTML += `
+                    <div class="flex items-center justify-between p-2 rounded-xl border ${style.border} ${style.bg} text-xs font-semibold">
+                        <span class="${style.text} flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full ${style.dot}"></span>
+                            ${name}
+                        </span>
+                        ${!isGeneral ? `
+                            <button onclick="removeMinistry('${name}')" class="text-rose-600 hover:text-rose-800 bg-white/60 hover:bg-white px-2 py-0.5 rounded-md transition">
+                                ✕
+                            </button>
+                        ` : '<span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider bg-white/40 px-1.5 py-0.5 rounded-md">Fijo</span>'}
+                    </div>
+                `;
+            }
+        }
+
+        function addMinistry(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('newMinistryName');
+            const colorSelect = document.getElementById('newMinistryColor');
+            const name = nameInput.value.trim();
+            const color = colorSelect.value;
+            
+            if (!name) return;
+            if (ministries[name]) {
+                showToast("⚠️ Ese ministerio ya existe", "⚠️");
+                return;
+            }
+            
+            ministries[name] = COLOR_PRESETS[color] || COLOR_PRESETS['indigo'];
+            localStorage.setItem('church_ministries_data', JSON.stringify(ministries));
+            
+            nameInput.value = '';
+            showToast(`➕ Ministerio "${name}" registrado`);
+            
+            renderMinistryFilters();
+            populateMinistryFormDropdown();
+            renderAdminMinistriesList();
+            renderAllViews();
+        }
+
+        function removeMinistry(name) {
+            if (name === 'General') return;
+            
+            // Reasignar los eventos de este ministerio a "General"
+            events.forEach(evt => {
+                if (evt.ministry === name) {
+                    evt.ministry = 'General';
+                }
+            });
+            
+            delete ministries[name];
+            localStorage.setItem('church_ministries_data', JSON.stringify(ministries));
+            localStorage.setItem('church_events_data', JSON.stringify(events));
+            
+            showToast(`✕ Ministerio "${name}" removido`);
+            
+            renderMinistryFilters();
+            populateMinistryFormDropdown();
+            renderAdminMinistriesList();
+            renderAllViews();
+        }
+
+        // MÉTODOS AUXILIARES: TOAST / NOTIFICACIÓN
+        function showToast(message, icon = "✨") {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMessage').textContent = message;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // GESTIÓN DEL PIN DE SEGURIDAD MODAL
+        function openPinModal() {
+            const modal = document.getElementById('pinModal');
+            document.getElementById('pinInput').value = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('bg-slate-900/0');
+                modal.classList.add('bg-slate-900/80');
+                document.getElementById('pinModalContent').classList.remove('scale-95');
+                document.getElementById('pinModalContent').classList.add('scale-100');
+                document.getElementById('pinInput').focus();
+            }, 50);
+        }
+
+        function closePinModal() {
+            const modal = document.getElementById('pinModal');
+            document.getElementById('pinModalContent').classList.remove('scale-100');
+            document.getElementById('pinModalContent').classList.add('scale-95');
+            modal.classList.remove('bg-slate-900/80');
+            modal.classList.add('bg-slate-900/0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                isPinModalPendingView = null;
+            }, 300);
+        }
+
+        function submitPin() {
+            const inputVal = document.getElementById('pinInput').value.trim();
+            if (inputVal === coordinatorPin) {
+                sessionStorage.setItem('coordinator_authenticated', 'true');
+                closePinModal();
+                showToast("🔓 Acceso Concedido", "🔓");
+                
+                // Redirigir si la solicitud de PIN venía de un intento de navegación
+                if (isPinModalPendingView) {
+                    const targetView = isPinModalPendingView;
+                    isPinModalPendingView = null;
+                    switchView(targetView);
+                }
+            } else {
+                showToast("❌ PIN Incorrecto", "❌");
+                document.getElementById('pinInput').value = '';
+                document.getElementById('pinInput').focus();
+            }
+        }
+
+        function updateChurchPin() {
+            const pinVal = document.getElementById('inputChurchPin').value.trim();
+            if (pinVal.length !== 4 || isNaN(pinVal)) {
+                showToast("⚠️ El PIN debe ser de 4 dígitos numéricos", "⚠️");
+                return;
+            }
+            
+            coordinatorPin = pinVal;
+            localStorage.setItem('church_pin', pinVal);
+            showToast("🔒 PIN de acceso actualizado con éxito");
+        }
+
+        function logoutCoordinator() {
+            sessionStorage.removeItem('coordinator_authenticated');
+            showToast("🔒 Panel Administrativo Bloqueado");
+            switchView('semanal');
+        }
+    </script>
+</body>
+</html>
